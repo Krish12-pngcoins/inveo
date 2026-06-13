@@ -1,0 +1,1224 @@
+import { useState } from "react";
+
+// ── Design tokens ──────────────────────────────────────────────────────────────
+// Palette: deep vault-steel navy, aged-parchment cream, numismatic gold accent,
+// verdigris teal for status, warm dark for sidebar.
+// Type: "Playfair Display" for chrome/headers (coin-world gravitas),
+//       "Inter" for data/body (legibility at density).
+// Signature: coin-ring loading/transition motif + "graded band" sidebar treatment.
+
+const COLORS = {
+  navy: "#0F1B2D",
+  navyMid: "#162033",
+  navySurface: "#1C2840",
+  navyBorder: "#253351",
+  gold: "#C9A84C",
+  goldLight: "#E2C97E",
+  goldDim: "#7A622A",
+  cream: "#F5F0E8",
+  creamDim: "#DDD5C4",
+  teal: "#2A8C8C",
+  tealLight: "#3DB8B8",
+  red: "#C0392B",
+  green: "#1E7D5A",
+  textPrimary: "#EAE4D8",
+  textSecondary: "#8A9BB8",
+  textMuted: "#4A5A72",
+};
+
+const css = `
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body { background: ${COLORS.navy}; color: ${COLORS.textPrimary}; font-family: 'Inter', sans-serif; }
+
+  .app { display: flex; height: 100vh; overflow: hidden; }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: 220px; flex-shrink: 0;
+    background: ${COLORS.navyMid};
+    border-right: 1px solid ${COLORS.navyBorder};
+    display: flex; flex-direction: column;
+    overflow-y: auto;
+  }
+  .sidebar-logo {
+    padding: 20px 18px 14px;
+    border-bottom: 1px solid ${COLORS.navyBorder};
+  }
+  .sidebar-logo-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 15px; font-weight: 700;
+    color: ${COLORS.gold}; letter-spacing: 0.5px;
+    line-height: 1.2;
+  }
+  .sidebar-logo-sub {
+    font-size: 10px; color: ${COLORS.textMuted};
+    letter-spacing: 1.5px; text-transform: uppercase;
+    margin-top: 2px;
+  }
+  .sidebar-section-label {
+    padding: 16px 14px 6px;
+    font-size: 9px; letter-spacing: 2px; text-transform: uppercase;
+    color: ${COLORS.textMuted}; font-weight: 600;
+  }
+  .sidebar-item {
+    display: flex; align-items: center; gap: 9px;
+    padding: 8px 14px; cursor: pointer;
+    font-size: 13px; color: ${COLORS.textSecondary};
+    border-left: 2px solid transparent;
+    transition: all 0.15s;
+  }
+  .sidebar-item:hover { color: ${COLORS.textPrimary}; background: ${COLORS.navySurface}; }
+  .sidebar-item.active {
+    color: ${COLORS.gold}; background: ${COLORS.navySurface};
+    border-left-color: ${COLORS.gold};
+  }
+  .sidebar-item .icon { width: 15px; text-align: center; font-size: 14px; }
+  .sidebar-badge {
+    margin-left: auto; background: ${COLORS.teal};
+    color: #fff; font-size: 10px; font-weight: 600;
+    padding: 1px 6px; border-radius: 10px;
+  }
+  .sidebar-footer {
+    margin-top: auto; border-top: 1px solid ${COLORS.navyBorder};
+    padding: 12px 14px;
+  }
+  .user-chip { display: flex; align-items: center; gap: 9px; }
+  .user-avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: ${COLORS.goldDim}; color: ${COLORS.gold};
+    font-size: 11px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .user-name { font-size: 12px; font-weight: 500; color: ${COLORS.textPrimary}; }
+  .user-role { font-size: 10px; color: ${COLORS.textMuted}; }
+
+  /* ── Main ── */
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  /* ── Topbar ── */
+  .topbar {
+    height: 52px; flex-shrink: 0;
+    background: ${COLORS.navyMid};
+    border-bottom: 1px solid ${COLORS.navyBorder};
+    display: flex; align-items: center; gap: 12px;
+    padding: 0 20px;
+  }
+  .topbar-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 17px; color: ${COLORS.textPrimary};
+  }
+  .topbar-spacer { flex: 1; }
+  .search-box {
+    background: ${COLORS.navySurface}; border: 1px solid ${COLORS.navyBorder};
+    border-radius: 6px; padding: 6px 12px;
+    display: flex; align-items: center; gap: 8px; width: 260px;
+  }
+  .search-box input {
+    background: none; border: none; outline: none;
+    color: ${COLORS.textPrimary}; font-size: 13px; width: 100%;
+    font-family: 'Inter', sans-serif;
+  }
+  .search-box input::placeholder { color: ${COLORS.textMuted}; }
+  .btn {
+    padding: 7px 14px; border-radius: 6px; border: none;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+    font-family: 'Inter', sans-serif; transition: all 0.15s;
+  }
+  .btn-primary { background: ${COLORS.gold}; color: ${COLORS.navy}; }
+  .btn-primary:hover { background: ${COLORS.goldLight}; }
+  .btn-ghost {
+    background: transparent; color: ${COLORS.textSecondary};
+    border: 1px solid ${COLORS.navyBorder};
+  }
+  .btn-ghost:hover { color: ${COLORS.textPrimary}; border-color: ${COLORS.textMuted}; }
+  .btn-sm { padding: 4px 10px; font-size: 11px; }
+  .btn-danger { background: ${COLORS.red}; color: #fff; }
+  .btn-teal { background: ${COLORS.teal}; color: #fff; }
+
+  /* ── Content area ── */
+  .content { flex: 1; overflow-y: auto; padding: 20px; }
+
+  /* ── Stats row ── */
+  .stats-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 20px; }
+  .stat-card {
+    background: ${COLORS.navySurface}; border: 1px solid ${COLORS.navyBorder};
+    border-radius: 8px; padding: 14px 16px;
+  }
+  .stat-label { font-size: 10px; color: ${COLORS.textMuted}; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; }
+  .stat-value { font-family: 'Playfair Display', serif; font-size: 22px; color: ${COLORS.textPrimary}; }
+  .stat-sub { font-size: 11px; color: ${COLORS.textMuted}; margin-top: 3px; }
+  .stat-up { color: ${COLORS.green}; }
+  .stat-down { color: ${COLORS.red}; }
+
+  /* ── Spot prices ── */
+  .spot-bar {
+    background: ${COLORS.navySurface}; border: 1px solid ${COLORS.navyBorder};
+    border-radius: 8px; padding: 10px 16px;
+    display: flex; gap: 24px; margin-bottom: 20px; align-items: center;
+  }
+  .spot-label { font-size: 10px; color: ${COLORS.textMuted}; letter-spacing: 1px; text-transform: uppercase; }
+  .spot-item { display: flex; flex-direction: column; gap: 2px; }
+  .spot-metal { font-size: 10px; color: ${COLORS.textMuted}; text-transform: uppercase; letter-spacing: 1px; }
+  .spot-price { font-family: 'JetBrains Mono', monospace; font-size: 14px; color: ${COLORS.goldLight}; font-weight: 500; }
+  .spot-change { font-size: 10px; }
+  .spot-divider { width: 1px; height: 32px; background: ${COLORS.navyBorder}; }
+  .spot-updated { font-size: 10px; color: ${COLORS.textMuted}; margin-left: auto; }
+
+  /* ── Table ── */
+  .table-card {
+    background: ${COLORS.navySurface}; border: 1px solid ${COLORS.navyBorder};
+    border-radius: 8px; overflow: hidden;
+  }
+  .table-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid ${COLORS.navyBorder};
+    display: flex; align-items: center; gap: 10px;
+  }
+  .table-header-title { font-size: 13px; font-weight: 600; color: ${COLORS.textPrimary}; }
+  .filter-pill {
+    padding: 3px 10px; border-radius: 20px; font-size: 11px;
+    cursor: pointer; border: 1px solid ${COLORS.navyBorder};
+    color: ${COLORS.textSecondary}; transition: all 0.15s;
+  }
+  .filter-pill:hover, .filter-pill.active {
+    background: ${COLORS.navyMid}; color: ${COLORS.gold}; border-color: ${COLORS.goldDim};
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  thead tr { border-bottom: 1px solid ${COLORS.navyBorder}; }
+  th {
+    padding: 10px 14px; text-align: left;
+    font-size: 10px; font-weight: 600; color: ${COLORS.textMuted};
+    letter-spacing: 1px; text-transform: uppercase;
+    cursor: pointer; user-select: none;
+  }
+  th:hover { color: ${COLORS.textSecondary}; }
+  td { padding: 10px 14px; border-bottom: 1px solid ${COLORS.navyBorder}; vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: rgba(255,255,255,0.02); }
+  .sku-code {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    color: ${COLORS.textMuted};
+  }
+  .coin-title { font-weight: 500; color: ${COLORS.textPrimary}; font-size: 13px; }
+  .coin-sub { font-size: 11px; color: ${COLORS.textMuted}; }
+  .grade-badge {
+    display: inline-flex; align-items: center;
+    padding: 2px 8px; border-radius: 4px;
+    font-size: 11px; font-weight: 600;
+    background: ${COLORS.navyMid}; border: 1px solid ${COLORS.navyBorder};
+    color: ${COLORS.goldLight};
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .grade-badge.cac { border-color: ${COLORS.green}; color: #4ade80; }
+  .cert-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 7px; border-radius: 4px;
+    font-size: 10px; font-weight: 600;
+    background: #1a2840; border: 1px solid #2a3d60;
+    color: ${COLORS.textSecondary};
+  }
+  .price-cell {
+    font-family: 'JetBrains Mono', monospace; font-size: 13px;
+    color: ${COLORS.textPrimary};
+  }
+  .profit-cell { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  .location-badge {
+    padding: 2px 8px; border-radius: 4px; font-size: 10px;
+    background: ${COLORS.navyMid}; color: ${COLORS.textSecondary};
+    border: 1px solid ${COLORS.navyBorder};
+  }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+  .status-available { background: ${COLORS.green}; }
+  .status-sold { background: ${COLORS.red}; }
+  .status-consign { background: ${COLORS.teal}; }
+  .status-hold { background: #E67E22; }
+  .row-actions { display: flex; gap: 6px; opacity: 0; transition: opacity 0.15s; }
+  tr:hover .row-actions { opacity: 1; }
+
+  /* ── Pagination ── */
+  .pagination {
+    display: flex; align-items: center; gap: 8px;
+    padding: 12px 16px; border-top: 1px solid ${COLORS.navyBorder};
+    font-size: 12px; color: ${COLORS.textMuted};
+  }
+  .page-btn {
+    padding: 4px 10px; border-radius: 5px; border: 1px solid ${COLORS.navyBorder};
+    background: none; color: ${COLORS.textSecondary}; cursor: pointer; font-size: 12px;
+  }
+  .page-btn:hover { border-color: ${COLORS.gold}; color: ${COLORS.gold}; }
+  .page-btn.active { background: ${COLORS.gold}; color: ${COLORS.navy}; border-color: ${COLORS.gold}; font-weight: 700; }
+
+  /* ── Item detail panel ── */
+  .detail-panel {
+    position: fixed; right: 0; top: 0; bottom: 0; width: 420px;
+    background: ${COLORS.navyMid}; border-left: 1px solid ${COLORS.navyBorder};
+    z-index: 100; display: flex; flex-direction: column;
+    animation: slideIn 0.2s ease;
+  }
+  @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+  .panel-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid ${COLORS.navyBorder};
+    display: flex; align-items: center; gap: 10px;
+  }
+  .panel-title { font-family: 'Playfair Display', serif; font-size: 15px; flex: 1; }
+  .panel-close {
+    width: 28px; height: 28px; border-radius: 6px; border: 1px solid ${COLORS.navyBorder};
+    background: none; color: ${COLORS.textMuted}; cursor: pointer; font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .panel-body { flex: 1; overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 16px; }
+  .panel-img {
+    width: 100%; aspect-ratio: 2; background: ${COLORS.navySurface};
+    border: 1px solid ${COLORS.navyBorder}; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: ${COLORS.textMuted}; font-size: 13px;
+  }
+  .field-group { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .field { display: flex; flex-direction: column; gap: 3px; }
+  .field-label { font-size: 9px; color: ${COLORS.textMuted}; text-transform: uppercase; letter-spacing: 1px; }
+  .field-value { font-size: 13px; color: ${COLORS.textPrimary}; font-weight: 500; }
+  .field-mono { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: ${COLORS.goldLight}; }
+  .panel-section { font-size: 10px; color: ${COLORS.textMuted}; letter-spacing: 1.5px; text-transform: uppercase; padding-bottom: 8px; border-bottom: 1px solid ${COLORS.navyBorder}; }
+  .panel-actions { padding: 14px 20px; border-top: 1px solid ${COLORS.navyBorder}; display: flex; gap: 8px; }
+
+  /* ── Dashboard charts ── */
+  .dashboard-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-top: 0; }
+  .chart-card {
+    background: ${COLORS.navySurface}; border: 1px solid ${COLORS.navyBorder};
+    border-radius: 8px; padding: 16px;
+  }
+  .chart-title { font-size: 12px; font-weight: 600; color: ${COLORS.textSecondary}; margin-bottom: 14px; text-transform: uppercase; letter-spacing: 1px; }
+  .bar-chart { display: flex; align-items: flex-end; gap: 6px; height: 100px; }
+  .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .bar {
+    width: 100%; border-radius: 3px 3px 0 0;
+    background: linear-gradient(180deg, ${COLORS.gold} 0%, ${COLORS.goldDim} 100%);
+    transition: opacity 0.15s;
+  }
+  .bar:hover { opacity: 0.8; }
+  .bar-label { font-size: 9px; color: ${COLORS.textMuted}; }
+  .donut-wrap { display: flex; align-items: center; gap: 16px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: ${COLORS.textSecondary}; margin-bottom: 6px; }
+  .legend-dot { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+  .activity-list { display: flex; flex-direction: column; gap: 0; }
+  .activity-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 0; border-bottom: 1px solid ${COLORS.navyBorder};
+    font-size: 12px;
+  }
+  .activity-item:last-child { border-bottom: none; }
+  .activity-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .activity-text { flex: 1; color: ${COLORS.textSecondary}; }
+  .activity-text strong { color: ${COLORS.textPrimary}; }
+  .activity-time { font-size: 10px; color: ${COLORS.textMuted}; }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+    z-index: 200; display: flex; align-items: center; justify-content: center;
+  }
+  .modal {
+    background: ${COLORS.navyMid}; border: 1px solid ${COLORS.navyBorder};
+    border-radius: 10px; width: 560px; max-height: 85vh;
+    display: flex; flex-direction: column;
+    animation: fadeUp 0.2s ease;
+  }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+  .modal-header {
+    padding: 16px 20px; border-bottom: 1px solid ${COLORS.navyBorder};
+    display: flex; align-items: center;
+  }
+  .modal-title { font-family: 'Playfair Display', serif; font-size: 16px; flex: 1; }
+  .modal-body { padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-field { display: flex; flex-direction: column; gap: 5px; }
+  .form-label { font-size: 10px; color: ${COLORS.textMuted}; text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+  .form-input {
+    background: ${COLORS.navySurface}; border: 1px solid ${COLORS.navyBorder};
+    border-radius: 6px; padding: 8px 12px;
+    color: ${COLORS.textPrimary}; font-size: 13px;
+    font-family: 'Inter', sans-serif; outline: none;
+    transition: border-color 0.15s;
+  }
+  .form-input:focus { border-color: ${COLORS.gold}; }
+  .form-input option { background: ${COLORS.navyMid}; }
+  .modal-footer { padding: 14px 20px; border-top: 1px solid ${COLORS.navyBorder}; display: flex; justify-content: flex-end; gap: 8px; }
+
+  /* ── Vault view ── */
+  .vault-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 0; }
+  .vault-card {
+    background: ${COLORS.navySurface}; border: 1px solid ${COLORS.navyBorder};
+    border-radius: 8px; padding: 16px;
+  }
+  .vault-card-header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .vault-icon { font-size: 20px; }
+  .vault-name { font-weight: 600; font-size: 14px; }
+  .vault-count { font-size: 12px; color: ${COLORS.textMuted}; }
+  .vault-value { font-family: 'Playfair Display', serif; font-size: 20px; color: ${COLORS.gold}; margin-bottom: 4px; }
+  .vault-items-list { margin-top: 12px; display: flex; flex-direction: column; gap: 4px; }
+  .vault-item-row {
+    display: flex; justify-content: space-between;
+    font-size: 11px; padding: 5px 0;
+    border-bottom: 1px solid ${COLORS.navyBorder}; color: ${COLORS.textSecondary};
+  }
+  .vault-item-row:last-child { border-bottom: none; }
+
+  /* ── Report ── */
+  .report-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+
+  /* ── Misc ── */
+  .tag { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 10px; background: ${COLORS.navyMid}; border: 1px solid ${COLORS.navyBorder}; color: ${COLORS.textMuted}; }
+  .divider { height: 1px; background: ${COLORS.navyBorder}; margin: 4px 0; }
+  .empty-state { text-align: center; padding: 40px 20px; color: ${COLORS.textMuted}; font-size: 13px; }
+  .tab-bar { display: flex; gap: 0; border-bottom: 1px solid ${COLORS.navyBorder}; margin-bottom: 16px; }
+  .tab {
+    padding: 8px 16px; font-size: 12px; font-weight: 500; cursor: pointer;
+    color: ${COLORS.textMuted}; border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+  }
+  .tab:hover { color: ${COLORS.textSecondary}; }
+  .tab.active { color: ${COLORS.gold}; border-bottom-color: ${COLORS.gold}; }
+  .inline-mono { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: ${COLORS.textMuted}; }
+  .section-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .section-title { font-family: 'Playfair Display', serif; font-size: 16px; }
+`;
+
+// ── Sample Data ───────────────────────────────────────────────────────────────
+const INVENTORY = [
+  { id: 1, sku: "COIN-2026-000001", title: "1881-S Morgan Dollar", year: 1881, mint: "S", grade: "MS-65", cac: true, cert: "PCGS", certNo: "45821093", cost: 285, ask: 425, location: "Main Safe", status: "available", type: "coin", pop: "412/89" },
+  { id: 2, sku: "COIN-2026-000002", title: "1916-D Mercury Dime", year: 1916, mint: "D", grade: "VF-35", cac: false, cert: "NGC", certNo: "6215840", cost: 4800, ask: 6500, location: "Vault Shelf", status: "available", type: "coin", pop: "67/12" },
+  { id: 3, sku: "BULL-2026-000001", title: "1 oz Gold Maple Leaf", year: 2025, mint: "", grade: "Bullion", cac: false, cert: "", certNo: "", cost: 2890, ask: 3050, location: "Main Safe", status: "available", type: "bullion", pop: "" },
+  { id: 4, sku: "COIN-2026-000003", title: "1909-S VDB Lincoln Cent", year: 1909, mint: "S", grade: "MS-64 RB", cac: true, cert: "PCGS", certNo: "38104921", cost: 14000, ask: 18500, location: "Deposit Box", status: "available", type: "coin", pop: "831/204" },
+  { id: 5, sku: "CONS-2026-000001", title: "1893-S Morgan Dollar", year: 1893, mint: "S", grade: "VG-10", cac: false, cert: "NGC", certNo: "5832091", cost: 0, ask: 28000, location: "Vault Shelf", status: "consign", type: "coin", pop: "1185/334" },
+  { id: 6, sku: "BULL-2026-000002", title: "100 oz Silver Bar (PAMP)", year: 2024, mint: "", grade: "Bullion", cac: false, cert: "", certNo: "", cost: 2780, ask: 3100, location: "Main Safe", status: "available", type: "bullion", pop: "" },
+  { id: 7, sku: "CURR-2026-000001", title: "1928 $500 Federal Reserve Note", year: 1928, mint: "", grade: "PMG 25", cac: false, cert: "PMG", certNo: "3291048", cost: 1800, ask: 2400, location: "Vault Shelf", status: "hold", type: "currency", pop: "" },
+  { id: 8, sku: "COIN-2026-000004", title: "1804 Draped Bust Dollar", year: 1804, mint: "", grade: "PR-62", cac: false, cert: "PCGS", certNo: "12039481", cost: 1800000, ask: 2400000, location: "Deposit Box", status: "available", type: "coin", pop: "15/3" },
+];
+
+const VAULT_LOCATIONS = [
+  { name: "Main Safe", icon: "🔒", items: 3, value: "$312,850", types: ["Morgan Dollars (8)", "Gold Maple Leafs (14)", "Silver Bars (6)"] },
+  { name: "Vault Shelf A", icon: "🏛️", items: 2, value: "$2,891,200", types: ["Key Dates (3)", "Consignments (1)", "Currency (4)"] },
+  { name: "Safety Deposit Box", icon: "🗝️", items: 2, value: "$2,419,600", types: ["High-Value Coins (2)"] },
+  { name: "Coin Show", icon: "🎪", items: 0, value: "$0", types: ["Empty"] },
+  { name: "Incoming Shipping", icon: "📦", items: 1, value: "$6,200", types: ["In Transit (1)"] },
+  { name: "Outgoing Hold", icon: "🚚", items: 1, value: "$2,400", types: ["Awaiting Pickup (1)"] },
+];
+
+const ACTIVITY = [
+  { color: COLORS.green, text: <>Sale recorded — <strong>1881-S Morgan MS-64</strong> sold for $385 to J. Martinez</>, time: "2 min ago" },
+  { color: COLORS.teal, text: <>New consignment received — <strong>4 Walking Liberty Halves</strong> from R. Thompson</>, time: "18 min ago" },
+  { color: COLORS.gold, text: <>eBay import complete — <strong>12 items</strong> marked sold, fees reconciled</>, time: "1 hr ago" },
+  { color: COLORS.textMuted, text: <>Spot price alert — <strong>Gold</strong> crossed $3,100/oz</>, time: "3 hr ago" },
+  { color: "#E67E22", text: <>Transfer logged — <strong>1909-S VDB</strong> moved to Deposit Box</>, time: "Yesterday" },
+];
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
+const SALES_DATA = [42, 58, 71, 63, 89, 95];
+
+const NAV = [
+  { section: "Core", items: [
+    { id: "dashboard", label: "Dashboard", icon: "⬡" },
+    { id: "inventory", label: "Inventory", icon: "◫", badge: "8,241" },
+    { id: "vault", label: "Vault Tracking", icon: "⊟" },
+  ]},
+  { section: "Commerce", items: [
+    { id: "sales", label: "Sales", icon: "◈" },
+    { id: "consign", label: "Consignments", icon: "◉" },
+    { id: "crm", label: "Customers", icon: "◎" },
+  ]},
+  { section: "System", items: [
+    { id: "reports", label: "Reports", icon: "◧" },
+    { id: "barcodes", label: "Barcodes", icon: "▦" },
+    { id: "integrations", label: "Integrations", icon: "⧉" },
+    { id: "settings", label: "Settings", icon: "◌" },
+  ]},
+];
+
+const fmt = (n) => n >= 1000000 ? `$${(n/1000000).toFixed(2)}M` : n >= 1000 ? `$${(n/1000).toFixed(1)}k` : `$${n.toLocaleString()}`;
+const profit = (item) => item.ask - item.cost;
+const margin = (item) => item.cost > 0 ? Math.round((profit(item)/item.cost)*100) : 0;
+
+// ── Components ────────────────────────────────────────────────────────────────
+
+function SpotBar() {
+  const metals = [
+    { name: "Gold", price: "$3,142.80", chg: "+$18.40", up: true },
+    { name: "Silver", price: "$32.14", chg: "-$0.22", up: false },
+    { name: "Platinum", price: "$1,087.50", chg: "+$4.10", up: true },
+    { name: "Palladium", price: "$980.20", chg: "-$8.90", up: false },
+  ];
+  return (
+    <div className="spot-bar">
+      <span className="spot-label">Live Spot</span>
+      {metals.map((m, i) => (
+        <div key={m.name} style={{ display: "flex", alignItems: "center", gap: 16 }}>
+          {i > 0 && <div className="spot-divider" />}
+          <div className="spot-item">
+            <span className="spot-metal">{m.name}</span>
+            <span className="spot-price">{m.price}</span>
+            <span className={`spot-change ${m.up ? "stat-up" : "stat-down"}`}>{m.chg}</span>
+          </div>
+        </div>
+      ))}
+      <span className="spot-updated">Updated 4:02 PM EST</span>
+    </div>
+  );
+}
+
+function Dashboard() {
+  const maxSales = Math.max(...SALES_DATA);
+  return (
+    <div>
+      <SpotBar />
+      <div className="stats-row">
+        {[
+          { label: "Total Inventory", value: "8,241", sub: "496 added this month", dir: "up" },
+          { label: "Book Value (Cost)", value: "$4.82M", sub: "Across all locations", dir: null },
+          { label: "Asking Value", value: "$6.31M", sub: "+31% over cost", dir: "up" },
+          { label: "Revenue (YTD)", value: "$1.24M", sub: "↑12% vs last year", dir: "up" },
+          { label: "Bullion Exposure", value: "$892k", sub: "Gold 68% · Silver 32%", dir: null },
+        ].map(s => (
+          <div className="stat-card" key={s.label}>
+            <div className="stat-label">{s.label}</div>
+            <div className="stat-value">{s.value}</div>
+            <div className={`stat-sub ${s.dir === "up" ? "stat-up" : s.dir === "down" ? "stat-down" : ""}`}>{s.sub}</div>
+          </div>
+        ))}
+      </div>
+      <div className="dashboard-grid">
+        <div>
+          <div className="chart-card" style={{ marginBottom: 12 }}>
+            <div className="chart-title">Monthly Revenue</div>
+            <div className="bar-chart">
+              {SALES_DATA.map((v, i) => (
+                <div className="bar-col" key={i}>
+                  <div className="bar" style={{ height: `${(v / maxSales) * 80}px` }} title={`$${v}k`} />
+                  <span className="bar-label">{MONTHS[i]}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="chart-card">
+            <div className="chart-title">Recent Activity</div>
+            <div className="activity-list">
+              {ACTIVITY.map((a, i) => (
+                <div className="activity-item" key={i}>
+                  <div className="activity-dot" style={{ background: a.color }} />
+                  <div className="activity-text">{a.text}</div>
+                  <div className="activity-time">{a.time}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <div className="chart-card">
+            <div className="chart-title">Inventory Mix</div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
+              {[
+                { label: "Certified Coins", pct: 62, color: COLORS.gold },
+                { label: "Raw Coins", pct: 8, color: COLORS.goldDim },
+                { label: "Bullion", pct: 18, color: COLORS.teal },
+                { label: "Currency", pct: 6, color: "#9B59B6" },
+                { label: "Consignment", pct: 5, color: "#E67E22" },
+                { label: "Exonumia", pct: 1, color: COLORS.textMuted },
+              ].map(item => (
+                <div key={item.label} style={{ marginBottom: 8 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: COLORS.textSecondary, marginBottom: 3 }}>
+                    <span>{item.label}</span><span>{item.pct}%</span>
+                  </div>
+                  <div style={{ height: 4, background: COLORS.navyBorder, borderRadius: 2 }}>
+                    <div style={{ height: "100%", width: `${item.pct}%`, background: item.color, borderRadius: 2 }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="chart-card">
+            <div className="chart-title">Sales Channels (YTD)</div>
+            {[
+              { ch: "Direct / Show", amt: "$612k", pct: 49 },
+              { ch: "eBay", amt: "$388k", pct: 31 },
+              { ch: "Whatnot", amt: "$156k", pct: 13 },
+              { ch: "Website", amt: "$84k", pct: 7 },
+            ].map(c => (
+              <div key={c.ch} style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 7, alignItems: "center" }}>
+                <span style={{ color: COLORS.textSecondary }}>{c.ch}</span>
+                <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, color: COLORS.goldLight }}>{c.amt}</span>
+              </div>
+            ))}
+          </div>
+          <div className="chart-card">
+            <div className="chart-title">Top Performers (30d)</div>
+            {[
+              { name: "Sarah K.", sales: 42, rev: "$189k" },
+              { name: "Marcus D.", sales: 31, rev: "$142k" },
+              { name: "Priya L.", sales: 28, rev: "$98k" },
+            ].map((e, i) => (
+              <div key={e.name} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, fontSize: 12 }}>
+                <span style={{ color: COLORS.textMuted, width: 14, fontSize: 11 }}>{i + 1}</span>
+                <span style={{ flex: 1, color: COLORS.textSecondary }}>{e.name}</span>
+                <span style={{ color: COLORS.textMuted, fontSize: 11 }}>{e.sales} sales</span>
+                <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, color: COLORS.goldLight }}>{e.rev}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function InventoryView({ onSelect }) {
+  const [filter, setFilter] = useState("all");
+  const [search, setSearch] = useState("");
+  const filters = ["all", "coin", "bullion", "currency", "consign", "available", "hold"];
+  const filtered = INVENTORY.filter(i => {
+    if (filter === "all") return true;
+    if (filter === "available" || filter === "hold") return i.status === filter;
+    if (filter === "consign") return i.type === "coin" && i.sku.startsWith("CONS");
+    return i.type === filter;
+  }).filter(i => !search || i.title.toLowerCase().includes(search.toLowerCase()) || i.sku.includes(search));
+
+  return (
+    <div>
+      <SpotBar />
+      <div className="table-card">
+        <div className="table-header">
+          <span className="table-header-title">Inventory</span>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            {filters.map(f => (
+              <span key={f} className={`filter-pill ${filter === f ? "active" : ""}`} onClick={() => setFilter(f)}>
+                {f.charAt(0).toUpperCase() + f.slice(1)}
+              </span>
+            ))}
+          </div>
+          <div style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
+            <input
+              className="form-input" style={{ width: 180, padding: "5px 10px", fontSize: 12 }}
+              placeholder="Search SKU / title…"
+              value={search} onChange={e => setSearch(e.target.value)}
+            />
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>SKU</th><th>Item</th><th>Grade</th><th>Cert #</th>
+              <th>Cost</th><th>Ask</th><th>Margin</th><th>Location</th><th>Status</th><th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.map(item => (
+              <tr key={item.id} style={{ cursor: "pointer" }} onClick={() => onSelect(item)}>
+                <td><span className="sku-code">{item.sku}</span></td>
+                <td>
+                  <div className="coin-title">{item.title}</div>
+                  {item.year && <div className="coin-sub">{item.year}{item.mint ? " · " + item.mint : ""}</div>}
+                </td>
+                <td>
+                  <span className={`grade-badge ${item.cac ? "cac" : ""}`}>{item.grade}</span>
+                  {item.cac && <span title="CAC Approved" style={{ marginLeft: 4, fontSize: 11 }}>🟢</span>}
+                </td>
+                <td>
+                  {item.cert ? (
+                    <div>
+                      <span className="cert-badge">{item.cert}</span>
+                      <div className="sku-code" style={{ marginTop: 2 }}>{item.certNo}</div>
+                    </div>
+                  ) : <span style={{ color: COLORS.textMuted, fontSize: 11 }}>—</span>}
+                </td>
+                <td><span className="price-cell">{item.cost > 0 ? fmt(item.cost) : <span style={{ color: COLORS.textMuted }}>Consign</span>}</span></td>
+                <td><span className="price-cell">{fmt(item.ask)}</span></td>
+                <td>
+                  <span className={`profit-cell ${profit(item) > 0 ? "stat-up" : "stat-down"}`}>
+                    {item.cost > 0 ? `+${margin(item)}%` : "—"}
+                  </span>
+                </td>
+                <td><span className="location-badge">{item.location}</span></td>
+                <td>
+                  <span>
+                    <span className={`status-dot status-${item.status}`} />
+                    <span style={{ fontSize: 11, color: COLORS.textSecondary, textTransform: "capitalize" }}>{item.status}</span>
+                  </span>
+                </td>
+                <td>
+                  <div className="row-actions">
+                    <button className="btn btn-ghost btn-sm" onClick={e => { e.stopPropagation(); onSelect(item); }}>View</button>
+                    <button className="btn btn-primary btn-sm" onClick={e => e.stopPropagation()}>Edit</button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="pagination">
+          <span>Showing {filtered.length} of 8,241 items</span>
+          <div style={{ marginLeft: "auto", display: "flex", gap: 4 }}>
+            {["‹", "1", "2", "3", "…", "412", "›"].map((p, i) => (
+              <button key={i} className={`page-btn ${p === "1" ? "active" : ""}`}>{p}</button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ItemDetail({ item, onClose }) {
+  return (
+    <div className="detail-panel">
+      <div className="panel-header">
+        <span className="panel-title">{item.title}</span>
+        <button className="panel-close" onClick={onClose}>×</button>
+      </div>
+      <div className="panel-body">
+        <div className="panel-img">📷 Obverse · Reverse · Slab</div>
+        <div>
+          <div className="panel-section">Identification</div>
+          <div className="field-group" style={{ marginTop: 10 }}>
+            <div className="field"><span className="field-label">SKU</span><span className="field-mono">{item.sku}</span></div>
+            <div className="field"><span className="field-label">Barcode</span><span className="field-mono">▦ {item.certNo || "—"}</span></div>
+            <div className="field"><span className="field-label">Status</span><span className="field-value" style={{ textTransform: "capitalize" }}>{item.status}</span></div>
+            <div className="field"><span className="field-label">Location</span><span className="field-value">{item.location}</span></div>
+          </div>
+        </div>
+        <div>
+          <div className="panel-section">Coin Details</div>
+          <div className="field-group" style={{ marginTop: 10 }}>
+            <div className="field"><span className="field-label">Year</span><span className="field-value">{item.year || "—"}</span></div>
+            <div className="field"><span className="field-label">Mintmark</span><span className="field-value">{item.mint || "—"}</span></div>
+            <div className="field"><span className="field-label">Grade</span><span className="field-value">{item.grade}</span></div>
+            <div className="field"><span className="field-label">Certifier</span><span className="field-value">{item.cert || "—"}</span></div>
+            <div className="field"><span className="field-label">Cert #</span><span className="field-mono">{item.certNo || "—"}</span></div>
+            <div className="field"><span className="field-label">CAC</span><span className="field-value">{item.cac ? "✅ Approved" : "No"}</span></div>
+            {item.pop && <div className="field"><span className="field-label">Pop (≥)</span><span className="field-mono">{item.pop}</span></div>}
+          </div>
+        </div>
+        <div>
+          <div className="panel-section">Pricing</div>
+          <div className="field-group" style={{ marginTop: 10 }}>
+            <div className="field"><span className="field-label">Cost</span><span className="field-mono">{item.cost > 0 ? fmt(item.cost) : "Consignment"}</span></div>
+            <div className="field"><span className="field-label">Asking</span><span className="field-mono" style={{ color: COLORS.goldLight }}>{fmt(item.ask)}</span></div>
+            {item.cost > 0 && <>
+              <div className="field"><span className="field-label">Profit</span><span className="field-mono stat-up">{fmt(profit(item))}</span></div>
+              <div className="field"><span className="field-label">Margin</span><span className="field-mono stat-up">{margin(item)}%</span></div>
+            </>}
+          </div>
+        </div>
+        <div>
+          <div className="panel-section">Movement Log</div>
+          {[
+            { action: "Added to inventory", by: "Sarah K.", when: "Jun 10, 2026" },
+            { action: "Price updated $380→$425", by: "Admin", when: "Jun 11, 2026" },
+            { action: "Moved: Display→Main Safe", by: "Marcus D.", when: "Jun 12, 2026" },
+          ].map((log, i) => (
+            <div key={i} style={{ fontSize: 11, color: COLORS.textSecondary, padding: "5px 0", borderBottom: `1px solid ${COLORS.navyBorder}`, display: "flex", justifyContent: "space-between" }}>
+              <span>{log.action} <span style={{ color: COLORS.textMuted }}>by {log.by}</span></span>
+              <span style={{ color: COLORS.textMuted }}>{log.when}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="panel-actions">
+        <button className="btn btn-ghost">Print Label</button>
+        <button className="btn btn-ghost">Transfer</button>
+        <button className="btn btn-teal">Record Sale</button>
+        <button className="btn btn-primary">Edit</button>
+      </div>
+    </div>
+  );
+}
+
+function VaultView() {
+  return (
+    <div>
+      <div className="section-header">
+        <div style={{ flex: 1 }}>
+          <div className="section-title">Vault & Location Tracking</div>
+          <div style={{ fontSize: 12, color: COLORS.textMuted, marginTop: 2 }}>Chain of custody · 8,241 items · $5.63M total value</div>
+        </div>
+        <button className="btn btn-ghost">Log Transfer</button>
+        <button className="btn btn-primary">+ Add Location</button>
+      </div>
+      <div className="vault-grid">
+        {VAULT_LOCATIONS.map(loc => (
+          <div className="vault-card" key={loc.name}>
+            <div className="vault-card-header">
+              <span className="vault-icon">{loc.icon}</span>
+              <div>
+                <div className="vault-name">{loc.name}</div>
+                <div className="vault-count">{loc.items} items</div>
+              </div>
+            </div>
+            <div className="vault-value">{loc.value}</div>
+            <div style={{ fontSize: 11, color: COLORS.textMuted }}>Asking value</div>
+            <div className="vault-items-list">
+              {loc.types.map((t, i) => (
+                <div className="vault-item-row" key={i}>
+                  <span>{t}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div style={{ marginTop: 16 }} className="table-card">
+        <div className="table-header">
+          <span className="table-header-title">Recent Transfers</span>
+        </div>
+        <table>
+          <thead><tr><th>Date</th><th>Item</th><th>From</th><th>To</th><th>By</th><th>Notes</th></tr></thead>
+          <tbody>
+            {[
+              { date: "Jun 12", item: "1909-S VDB MS-64 RB", from: "Vault Shelf", to: "Deposit Box", by: "Sarah K.", note: "High-value secure" },
+              { date: "Jun 11", item: "100oz Silver Bar (PAMP)", from: "Incoming", to: "Main Safe", by: "Marcus D.", note: "Received from supplier" },
+              { date: "Jun 10", item: "1893-S Morgan VG-10", from: "Office", to: "Vault Shelf", by: "Admin", note: "Consignment accepted" },
+            ].map((r, i) => (
+              <tr key={i}>
+                <td style={{ color: COLORS.textMuted, fontSize: 11 }}>{r.date}</td>
+                <td><span className="coin-title" style={{ fontSize: 12 }}>{r.item}</span></td>
+                <td><span className="location-badge">{r.from}</span></td>
+                <td><span className="location-badge">{r.to}</span></td>
+                <td style={{ color: COLORS.textSecondary, fontSize: 12 }}>{r.by}</td>
+                <td style={{ color: COLORS.textMuted, fontSize: 11 }}>{r.note}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function SalesView() {
+  const sales = [
+    { date: "Jun 12", item: "1881-S Morgan MS-65 CAC", channel: "Direct", customer: "J. Martinez", ask: 425, sold: 410, fees: 0, ship: 0, net: 410 },
+    { date: "Jun 11", item: "Walking Liberty Half MS-64", channel: "eBay", customer: "ebay_coins99", ask: 185, sold: 178, fees: 24, ship: 8, net: 146 },
+    { date: "Jun 10", item: "Silver Eagle MS-70 PCGS", channel: "Whatnot", customer: "silver_stacker", ask: 65, sold: 62, fees: 9, ship: 6, net: 47 },
+    { date: "Jun 10", item: "1916-D Mercury VF-30", channel: "Direct", customer: "P. Goldstein", ask: 5800, sold: 5600, fees: 0, ship: 25, net: 5575 },
+    { date: "Jun 9", item: "Gold Maple Leaf 2024", channel: "Direct", customer: "K. Patel", ask: 3050, sold: 3030, fees: 0, ship: 15, net: 3015 },
+  ];
+  return (
+    <div>
+      <div className="stats-row" style={{ gridTemplateColumns: "repeat(4, 1fr)" }}>
+        {[
+          { label: "Sales This Month", value: "142", sub: "↑18% vs May" },
+          { label: "Revenue (MTD)", value: "$218,400", sub: "Gross" },
+          { label: "Net Profit (MTD)", value: "$84,120", sub: "After fees & ship" },
+          { label: "Avg Sale Price", value: "$1,538", sub: "Across all channels" },
+        ].map(s => <div className="stat-card" key={s.label}><div className="stat-label">{s.label}</div><div className="stat-value">{s.value}</div><div className="stat-sub">{s.sub}</div></div>)}
+      </div>
+      <div className="table-card">
+        <div className="table-header">
+          <span className="table-header-title">Sales Ledger</span>
+          <div style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
+            <button className="btn btn-ghost btn-sm">Import eBay</button>
+            <button className="btn btn-ghost btn-sm">Import Whatnot</button>
+            <button className="btn btn-primary btn-sm">+ Record Sale</button>
+          </div>
+        </div>
+        <table>
+          <thead><tr><th>Date</th><th>Item</th><th>Channel</th><th>Customer</th><th>Ask</th><th>Sold</th><th>Fees</th><th>Ship</th><th>Net</th></tr></thead>
+          <tbody>
+            {sales.map((s, i) => (
+              <tr key={i}>
+                <td style={{ color: COLORS.textMuted, fontSize: 11 }}>{s.date}</td>
+                <td><span className="coin-title" style={{ fontSize: 12 }}>{s.item}</span></td>
+                <td>
+                  <span className="cert-badge">{s.channel}</span>
+                </td>
+                <td style={{ color: COLORS.textSecondary, fontSize: 12 }}>{s.customer}</td>
+                <td><span className="price-cell">${s.ask.toLocaleString()}</span></td>
+                <td><span className="price-cell">${s.sold.toLocaleString()}</span></td>
+                <td><span className="price-cell" style={{ color: COLORS.red }}>-${s.fees}</span></td>
+                <td><span className="price-cell" style={{ color: COLORS.textMuted }}>-${s.ship}</span></td>
+                <td><span className="price-cell stat-up">${s.net.toLocaleString()}</span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function ReportsView() {
+  return (
+    <div>
+      <div className="section-header">
+        <div className="section-title">Reports & Exports</div>
+        <div style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
+          <button className="btn btn-ghost">Export CSV</button>
+          <button className="btn btn-ghost">Export XLSX</button>
+          <button className="btn btn-primary">Export PDF</button>
+        </div>
+      </div>
+      <div className="report-row">
+        {[
+          { title: "Inventory Valuation", desc: "Full book value, asking value, and margin analysis by category and location.", icon: "📊" },
+          { title: "P&L Statement", desc: "Net profit by period, broken down by channel, employee, and coin type.", icon: "💰" },
+          { title: "Consignment Statements", desc: "Per-consignor statements with commission structures and pending payouts.", icon: "📋" },
+          { title: "Bullion Exposure Report", desc: "Mark-to-market valuation tied to live spot prices.", icon: "🥇" },
+          { title: "Sales by Employee", desc: "Individual performance: units sold, revenue, and avg sale price.", icon: "👤" },
+          { title: "Audit Trail Export", desc: "Full log of all inventory edits, price changes, transfers, and logins.", icon: "🔍" },
+        ].map(r => (
+          <div key={r.title} className="chart-card" style={{ display: "flex", gap: 12, alignItems: "flex-start", marginBottom: 0 }}>
+            <span style={{ fontSize: 24 }}>{r.icon}</span>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 4 }}>{r.title}</div>
+              <div style={{ fontSize: 12, color: COLORS.textMuted, marginBottom: 10 }}>{r.desc}</div>
+              <div style={{ display: "flex", gap: 6 }}>
+                <button className="btn btn-ghost btn-sm">CSV</button>
+                <button className="btn btn-ghost btn-sm">XLSX</button>
+                <button className="btn btn-primary btn-sm">PDF</button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function BarcodesView() {
+  const [template, setTemplate] = useState("PCGS");
+  const [size, setSize] = useState("Standard");
+  const templates = ["PCGS", "NGC", "ANACS", "Generic", "2×2 Flip", "Mylar", "Currency", "Bullion"];
+  const sizes = ["Small (1.50×0.50\")", "Standard (1.75×0.50\")", "Large (2.00×0.60\")"];
+  return (
+    <div>
+      <div className="section-header">
+        <div className="section-title">Barcode & Label Printing</div>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "260px 1fr", gap: 16 }}>
+        <div className="chart-card">
+          <div className="chart-title">Template</div>
+          {templates.map(t => (
+            <div key={t} onClick={() => setTemplate(t)}
+              style={{ padding: "7px 10px", borderRadius: 6, cursor: "pointer", fontSize: 13,
+                background: template === t ? COLORS.navyBorder : "transparent",
+                color: template === t ? COLORS.goldLight : COLORS.textSecondary,
+                marginBottom: 2, transition: "all 0.15s" }}>
+              {t}
+            </div>
+          ))}
+          <div className="chart-title" style={{ marginTop: 14 }}>Label Size</div>
+          {sizes.map(s => (
+            <div key={s} onClick={() => setSize(s)}
+              style={{ padding: "7px 10px", borderRadius: 6, cursor: "pointer", fontSize: 12,
+                background: size === s ? COLORS.navyBorder : "transparent",
+                color: size === s ? COLORS.goldLight : COLORS.textSecondary,
+                marginBottom: 2, transition: "all 0.15s" }}>
+              {s}
+            </div>
+          ))}
+          <div className="chart-title" style={{ marginTop: 14 }}>Printer</div>
+          <select className="form-input" style={{ width: "100%", fontSize: 12 }}>
+            <option>Dymo LabelWriter 450</option>
+            <option>Zebra ZD421</option>
+            <option>Brother QL-810W</option>
+            <option>Laser (PDF)</option>
+          </select>
+        </div>
+        <div>
+          <div className="chart-card" style={{ marginBottom: 12 }}>
+            <div className="chart-title">Label Preview — {template} · {size.split("(")[0].trim()}</div>
+            <div style={{
+              background: "#fff", borderRadius: 6, padding: 12,
+              width: template === "Large" ? 280 : template === "Small" ? 200 : 240,
+              fontFamily: "monospace", color: "#111", fontSize: 10, lineHeight: 1.4,
+              border: "1px solid #ddd"
+            }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: 11 }}>{template === "PCGS" ? "PCGS" : template === "NGC" ? "NGC" : template}</div>
+                  {template !== "Generic" && template !== "2×2 Flip" && <div style={{ fontSize: 9, color: "#555" }}>Certified</div>}
+                </div>
+                <div style={{ textAlign: "right" }}>
+                  <div style={{ fontWeight: 700, fontSize: 11 }}>MS-65</div>
+                  <div style={{ fontSize: 9, color: "#555" }}>CAC ✓</div>
+                </div>
+              </div>
+              <div style={{ fontWeight: 600, fontSize: 10, marginBottom: 2 }}>1881-S Morgan Dollar</div>
+              <div style={{ fontSize: 9, color: "#555", marginBottom: 4 }}>Cert: 45821093 · SKU: COIN-2026-000001</div>
+              <div style={{ background: "#111", color: "#fff", padding: "3px 0", textAlign: "center", fontSize: 8, letterSpacing: 2, fontWeight: 700, marginBottom: 3 }}>
+                ║║║ ║║ ║ ║║║║║ ║║ ║
+              </div>
+              <div style={{ fontSize: 9, textAlign: "center", color: "#555" }}>COIN-2026-000001</div>
+              <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4, fontSize: 9 }}>
+                <span>Price: $425</span>
+                <span>QR ▦</span>
+              </div>
+            </div>
+          </div>
+          <div className="chart-card">
+            <div className="chart-title">Batch Print Queue</div>
+            <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+              <button className="btn btn-ghost btn-sm">Add Selected Items</button>
+              <button className="btn btn-ghost btn-sm">Add by Filter</button>
+              <button className="btn btn-primary btn-sm" style={{ marginLeft: "auto" }}>🖨 Print 3 Labels</button>
+            </div>
+            {INVENTORY.slice(0, 3).map(item => (
+              <div key={item.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "7px 0", borderBottom: `1px solid ${COLORS.navyBorder}`, fontSize: 12 }}>
+                <span className="sku-code">{item.sku}</span>
+                <span style={{ flex: 1, color: COLORS.textSecondary }}>{item.title}</span>
+                <button className="btn btn-ghost btn-sm">Remove</button>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function IntegrationsView() {
+  return (
+    <div>
+      <div className="section-header"><div className="section-title">Integrations</div></div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12 }}>
+        {[
+          { name: "PCGS CoinFacts", icon: "🏅", status: "connected", desc: "Auto-fill coin details, grade lookups, population data.", actions: ["Lookup Coin", "Verify Cert"] },
+          { name: "NGC Registry", icon: "🥇", status: "connected", desc: "NGC certification verification and auto-populate.", actions: ["Lookup Coin", "Verify Cert"] },
+          { name: "eBay", icon: "🛒", status: "connected", desc: "Import sold listings, reconcile fees, auto-mark sold.", actions: ["Sync Now", "Import Sales"] },
+          { name: "Whatnot", icon: "📺", status: "connected", desc: "Import CSV exports, track buyer info, log fees.", actions: ["Import CSV", "Sync Buyers"] },
+          { name: "CAC Lookup", icon: "🟢", status: "connected", desc: "Verify CAC sticker status for certified coins.", actions: ["Verify"] },
+          { name: "Stripe / Payments", icon: "💳", status: "disconnected", desc: "Accept in-person and online payments.", actions: ["Connect"] },
+          { name: "QuickBooks", icon: "📒", status: "disconnected", desc: "Sync sales and expenses to your accounting software.", actions: ["Connect"] },
+          { name: "Shippo / Shipping", icon: "📦", status: "disconnected", desc: "Print shipping labels and track outbound packages.", actions: ["Connect"] },
+          { name: "Google Drive Backup", icon: "☁️", status: "connected", desc: "Automated daily database backups to Drive.", actions: ["Backup Now", "Settings"] },
+        ].map(intg => (
+          <div key={intg.name} className="vault-card">
+            <div style={{ display: "flex", alignItems: "flex-start", gap: 10, marginBottom: 8 }}>
+              <span style={{ fontSize: 22 }}>{intg.icon}</span>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontWeight: 600, fontSize: 13 }}>{intg.name}</div>
+                <span style={{ fontSize: 10, padding: "1px 6px", borderRadius: 4,
+                  background: intg.status === "connected" ? "#1a3d2e" : COLORS.navyMid,
+                  color: intg.status === "connected" ? "#4ade80" : COLORS.textMuted,
+                  border: `1px solid ${intg.status === "connected" ? "#1e7d5a" : COLORS.navyBorder}` }}>
+                  {intg.status}
+                </span>
+              </div>
+            </div>
+            <div style={{ fontSize: 12, color: COLORS.textMuted, marginBottom: 10 }}>{intg.desc}</div>
+            <div style={{ display: "flex", gap: 6 }}>
+              {intg.actions.map(a => (
+                <button key={a} className={`btn btn-sm ${intg.status === "connected" ? "btn-ghost" : "btn-teal"}`}>{a}</button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function AddItemModal({ onClose }) {
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal" onClick={e => e.stopPropagation()}>
+        <div className="modal-header">
+          <span className="modal-title">Add Inventory Item</span>
+          <button className="panel-close" onClick={onClose} style={{ marginLeft: "auto" }}>×</button>
+        </div>
+        <div className="modal-body">
+          <div className="tab-bar" style={{ margin: "0 0 8px" }}>
+            {["Coin / Certified", "Bullion", "Currency", "Exonumia", "Consignment"].map((t, i) => (
+              <span key={t} className={`tab ${i === 0 ? "active" : ""}`}>{t}</span>
+            ))}
+          </div>
+          <div className="form-row">
+            <div className="form-field">
+              <label className="form-label">SKU (auto-generated)</label>
+              <input className="form-input" value="COIN-2026-008242" readOnly style={{ color: COLORS.textMuted }} />
+            </div>
+            <div className="form-field">
+              <label className="form-label">Cert Company</label>
+              <select className="form-input"><option>PCGS</option><option>NGC</option><option>ANACS</option><option>CAC</option><option>Raw</option></select>
+            </div>
+          </div>
+          <div className="form-field">
+            <label className="form-label">Cert Number</label>
+            <input className="form-input" placeholder="Enter cert number to auto-fill →" />
+          </div>
+          <div className="form-row">
+            <div className="form-field">
+              <label className="form-label">Year</label>
+              <input className="form-input" placeholder="e.g. 1921" />
+            </div>
+            <div className="form-field">
+              <label className="form-label">Mintmark</label>
+              <select className="form-input"><option>P / None</option><option>D</option><option>S</option><option>O</option><option>CC</option><option>W</option></select>
+            </div>
+          </div>
+          <div className="form-field">
+            <label className="form-label">Title / Description</label>
+            <input className="form-input" placeholder="e.g. 1921 Morgan Dollar" />
+          </div>
+          <div className="form-row">
+            <div className="form-field">
+              <label className="form-label">Grade</label>
+              <input className="form-input" placeholder="e.g. MS-65, VF-30" />
+            </div>
+            <div className="form-field">
+              <label className="form-label">Vault Location</label>
+              <select className="form-input"><option>Main Safe</option><option>Vault Shelf</option><option>Deposit Box</option><option>Coin Show</option></select>
+            </div>
+          </div>
+          <div className="form-row">
+            <div className="form-field">
+              <label className="form-label">Cost (Your Cost)</label>
+              <input className="form-input" placeholder="$0.00" />
+            </div>
+            <div className="form-field">
+              <label className="form-label">Asking Price</label>
+              <input className="form-input" placeholder="$0.00" />
+            </div>
+          </div>
+          <div className="form-row">
+            <div className="form-field">
+              <label className="form-label">Supplier</label>
+              <input className="form-input" placeholder="Supplier name" />
+            </div>
+            <div className="form-field">
+              <label className="form-label">Purchase Date</label>
+              <input className="form-input" type="date" />
+            </div>
+          </div>
+          <div className="form-field">
+            <label className="form-label">Purchase Notes</label>
+            <input className="form-input" placeholder="Any notes on acquisition…" />
+          </div>
+        </div>
+        <div className="modal-footer">
+          <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
+          <button className="btn btn-ghost">Save & Add Another</button>
+          <button className="btn btn-primary">Save Item</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── App ───────────────────────────────────────────────────────────────────────
+export default function App() {
+  const [activeNav, setActiveNav] = useState("dashboard");
+  const [selectedItem, setSelectedItem] = useState(null);
+  const [showAddModal, setShowAddModal] = useState(false);
+
+  const PAGE_TITLES = {
+    dashboard: "Dashboard",
+    inventory: "Inventory",
+    vault: "Vault Tracking",
+    sales: "Sales",
+    consign: "Consignments",
+    crm: "Customers",
+    reports: "Reports",
+    barcodes: "Barcodes & Labels",
+    integrations: "Integrations",
+    settings: "Settings",
+  };
+
+  return (
+    <>
+      <style>{css}</style>
+      <div className="app">
+        {/* Sidebar */}
+        <div className="sidebar">
+          <div className="sidebar-logo">
+            <div className="sidebar-logo-title">Vault Pro</div>
+            <div className="sidebar-logo-sub">Rare Coins · Bullion</div>
+          </div>
+          {NAV.map(section => (
+            <div key={section.section}>
+              <div className="sidebar-section-label">{section.section}</div>
+              {section.items.map(item => (
+                <div
+                  key={item.id}
+                  className={`sidebar-item ${activeNav === item.id ? "active" : ""}`}
+                  onClick={() => { setActiveNav(item.id); setSelectedItem(null); }}
+                >
+                  <span className="icon">{item.icon}</span>
+                  {item.label}
+                  {item.badge && <span className="sidebar-badge">{item.badge}</span>}
+                </div>
+              ))}
+            </div>
+          ))}
+          <div className="sidebar-footer">
+            <div className="user-chip">
+              <div className="user-avatar">SK</div>
+              <div>
+                <div className="user-name">Sarah K.</div>
+                <div className="user-role">Manager</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Main */}
+        <div className="main">
+          <div className="topbar">
+            <span className="topbar-title">{PAGE_TITLES[activeNav]}</span>
+            <div className="topbar-spacer" />
+            {activeNav === "inventory" && (
+              <>
+                <div className="search-box">
+                  <span style={{ color: COLORS.textMuted, fontSize: 12 }}>⌕</span>
+                  <input placeholder="Search by SKU, cert #, title, grade…" />
+                </div>
+                <button className="btn btn-ghost">Bulk Import</button>
+                <button className="btn btn-primary" onClick={() => setShowAddModal(true)}>+ Add Item</button>
+              </>
+            )}
+            {activeNav === "dashboard" && (
+              <>
+                <span style={{ fontSize: 11, color: COLORS.textMuted }}>Last sync: 2 min ago</span>
+                <button className="btn btn-ghost">Refresh</button>
+              </>
+            )}
+          </div>
+
+          <div className="content">
+            {activeNav === "dashboard" && <Dashboard />}
+            {activeNav === "inventory" && <InventoryView onSelect={setSelectedItem} />}
+            {activeNav === "vault" && <VaultView />}
+            {activeNav === "sales" && <SalesView />}
+            {activeNav === "reports" && <ReportsView />}
+            {activeNav === "barcodes" && <BarcodesView />}
+            {activeNav === "integrations" && <IntegrationsView />}
+            {(activeNav === "consign" || activeNav === "crm" || activeNav === "settings") && (
+              <div className="empty-state">
+                <div style={{ fontSize: 32, marginBottom: 10 }}>
+                  {activeNav === "consign" ? "📋" : activeNav === "crm" ? "👤" : "⚙️"}
+                </div>
+                <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, color: COLORS.textSecondary, marginBottom: 8 }}>
+                  {activeNav === "consign" ? "Consignments" : activeNav === "crm" ? "Customer CRM" : "Settings"}
+                </div>
+                <div style={{ color: COLORS.textMuted, fontSize: 13 }}>
+                  {activeNav === "consign"
+                    ? "Track consignor records, commission structures, and generate statements."
+                    : activeNav === "crm"
+                    ? "View customer history, lifetime value, tax-exempt status, and purchase records."
+                    : "Configure roles, 2FA, notifications, backup schedules, and printer settings."}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Detail Panel */}
+        {selectedItem && <ItemDetail item={selectedItem} onClose={() => setSelectedItem(null)} />}
+
+        {/* Add Modal */}
+        {showAddModal && <AddItemModal onClose={() => setShowAddModal(false)} />}
+      </div>
+    </>
+  );
+}
